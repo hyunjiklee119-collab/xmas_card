@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>메리 크리스마스 - 모바일 성탄절 카드</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: 우아한 세리프(영문) 및 따뜻한 손글씨/명조 느낌(한글) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* 커스텀 폰트 및 기본 스타일 설정 */
+        body {
+            font-family: 'Gowun Batang', serif;
+            background: linear-gradient(180deg, #0f172a 0%, #1e293b 50%, #311b1b 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            color: #fef3c7;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .font-christmas {
+            font-family: 'Mountains of Christmas', cursive;
+        }
+
+        /* 눈 내리는 캔버스 고정 */
+        #snowCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        /* 3D 카드 플립 효과 */
+        .perspective {
+            perspective: 1200px;
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.9s cubic-bezier(0.4, 0.2, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+
+        .card-inner.is-flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border-radius: 1.5rem;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5), 0 0 20px rgba(251, 191, 36, 0.15);
+        }
+
+        .card-back {
+            transform: rotateY(180deg);
+        }
+
+        /* 은은하게 반짝이는 별빛 애니메이션 */
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; transform: scale(0.8); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
+
+        .star-twinkle {
+            animation: twinkle 2.5s infinite ease-in-out;
+        }
+
+        /* 트리의 전구 반짝임 효과 */
+        @keyframes glow {
+            0%, 100% { filter: drop-shadow(0 0 3px currentColor); opacity: 0.7; }
+            50% { filter: drop-shadow(0 0 10px currentColor); opacity: 1; }
+        }
+
+        .light-glow {
+            animation: glow 1.8s infinite alternate ease-in-out;
+        }
+
+        /* 봉투/카드 살짝 떠 있는 애니메이션 */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+
+        .floating {
+            animation: float 4s ease-in-out infinite;
+        }
+
+        /* 메시지 토스트 알림 */
+        #toast {
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-4 sm:p-6 relative">
+
+    <!-- 눈 내리는 효과 캔버스 -->
+    <canvas id="snowCanvas"></canvas>
+
+    <!-- 상단 음악 제어 버튼 -->
+    <div class="w-full max-w-sm flex justify-between items-center mb-4 z-20 px-1">
+        <div class="text-xs text-amber-200/80 tracking-widest uppercase">
+            December 2026
+        </div>
+        <button id="musicBtn" class="flex items-center gap-2 bg-white/10 hover:bg-white/20 active:scale-95 transition backdrop-blur-md border border-amber-200/30 rounded-full px-3.5 py-1.5 text-xs text-amber-100 shadow-lg">
+            <span id="musicIcon">🔇</span>
+            <span id="musicText">캐롤 켜기</span>
+        </button>
+    </div>
+
+    <!-- 카드 컨테이너 (모바일 최적화 비율) -->
+    <main class="w-full max-w-sm h-[520px] sm:h-[560px] perspective z-20 floating" id="cardContainer">
+        <div class="card-inner cursor-pointer" id="cardInner">
+            
+            <!-- [앞면] 크리스마스 카드 표지 -->
+            <div class="card-face bg-gradient-to-br from-[#7f1d1d] via-[#581c1c] to-[#2e1010] border-2 border-amber-300/40 flex flex-col items-center justify-between p-6 text-center overflow-hidden">
+                <!-- 장식용 테두리 선 -->
+                <div class="absolute inset-3 border border-amber-300/30 rounded-2xl pointer-events-none"></div>
+
+                <!-- 상단 별 장식 -->
+                <div class="mt-4 flex flex-col items-center">
+                    <svg class="w-10 h-10 text-amber-300 star-twinkle drop-shadow-[0_0_8px_rgba(252,211,77,0.8)]" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 2l2.4 7.4h7.6l-6 4.6 2.3 7-6.3-4.6-6.3 4.6 2.3-7-6-4.6h7.6z"/>
+                    </svg>
+                    <p class="text-xs tracking-[0.25em] text-amber-200/80 mt-2 uppercase">Season's Greetings</p>
+                </div>
+
+                <!-- 중앙 크리스마스 트리 일러스트 (SVG) -->
+                <div class="relative w-48 h-56 flex items-center justify-center my-2">
+                    <svg viewBox="0 0 200 240" class="w-full h-full drop-shadow-2xl">
+                        <!-- 트리 기둥 -->
+                        <rect x="85" y="195" width="30" height="35" rx="4" fill="#451a03"/>
+                        <!-- 트리 잎사귀 3단 -->
+                        <polygon points="100,25 45,100 155,100" fill="#14532d"/>
+                        <polygon points="100,65 30,150 170,150" fill="#166534"/>
+                        <polygon points="100,110 15,200 185,200" fill="#15803d"/>
+                        <!-- 리본 가랜드 -->
+                        <path d="M68,85 Q100,105 132,85" stroke="#fbbf24" stroke-width="3" fill="none" stroke-linecap="round"/>
+                        <path d="M50,135 Q100,160 150,135" stroke="#fbbf24" stroke-width="3" fill="none" stroke-linecap="round"/>
+                        <path d="M35,180 Q100,210 165,180" stroke="#fbbf24" stroke-width="3" fill="none" stroke-linecap="round"/>
+                        <!-- 반짝이는 오너먼트 전구들 -->
+                        <circle cx="85" cy="70" r="5" fill="#fde047" class="light-glow" style="animation-delay: 0.1s"/>
+                        <circle cx="115" cy="80" r="5" fill="#f87171" class="light-glow" style="animation-delay: 0.4s"/>
+                        <circle cx="65" cy="120" r="6" fill="#60a5fa" class="light-glow" style="animation-delay: 0.7s"/>
+                        <circle cx="105" cy="125" r="5" fill="#fde047" class="light-glow" style="animation-delay: 0.2s"/>
+                        <circle cx="135" cy="135" r="6" fill="#f87171" class="light-glow" style="animation-delay: 0.5s"/>
+                        <circle cx="55" cy="175" r="6" fill="#fde047" class="light-glow" style="animation-delay: 0.8s"/>
+                        <circle cx="95" cy="165" r="7" fill="#f43f5e" class="light-glow" style="animation-delay: 0.3s"/>
+                        <circle cx="145" cy="175" r="6" fill="#38bdf8" class="light-glow" style="animation-delay: 0.6s"/>
+                        <circle cx="115" cy="190" r="5" fill="#a3e635" class="light-glow" style="animation-delay: 0.9s"/>
+                        <!-- 꼭대기 별 -->
+                        <polygon points="100,8 104,20 117,20 106,28 110,40 100,32 90,40 94,28 83,20 96,20" fill="#fbbf24" class="light-glow"/>
+                    </svg>
+                </div>
+
+                <!-- 하단 타이포그래피 & 열기 안내 -->
+                <div class="mb-4">
+                    <h1 class="font-christmas text-4xl sm:text-5xl text-amber-300 tracking-wide drop-shadow-md">
+                        Merry Christmas
+                    </h1>
+                    <p class="text-amber-100/90 text-sm mt-2">당신에게 전하는 따뜻한 성탄 인사</p>
+                    <div class="mt-5 inline-flex items-center gap-1.5 bg-amber-300/20 border border-amber-300/40 rounded-full px-4 py-1.5 text-xs text-amber-200 animate-pulse">
+                        <span>터치해서 카드 열기</span>
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- [뒷면] 성탄절 메시지 카드 -->
+            <div class="card-face card-back bg-[#fffbeb] text-[#451a03] border-2 border-amber-400/60 flex flex-col justify-between p-7 sm:p-8 text-center overflow-hidden">
+                <!-- 장식용 테두리 선 -->
+                <div class="absolute inset-3 border border-amber-700/20 rounded-2xl pointer-events-none"></div>
+
+                <!-- 상단 장식 -->
+                <div class="mt-2">
+                    <span class="text-2xl">🎄✨</span>
+                    <h2 class="font-christmas text-3xl font-bold text-red-800 mt-1">Merry Christmas!</h2>
+                    <p class="text-xs sm:text-sm text-amber-900/80 mt-1.5 font-medium">즐거운 성탄 되시고 한 해 마무리 잘하세요</p>
+                    <div class="w-12 h-0.5 bg-amber-500/50 mx-auto mt-3"></div>
+                </div>
+
+                <!-- 본문 메시지 -->
+                <div class="text-sm sm:text-[15px] leading-relaxed text-stone-700 space-y-4 my-auto px-1">
+                    <p>
+                        하얀 겨울의 차가운 바람 속에서도<br>
+                        마음만큼은 가장 따뜻하고<br>
+                        포근한 크리스마스가 되기를 바랍니다.
+                    </p>
+                    <p>
+                        올 한 해 동안 정말 수고 많으셨어요.<br>
+                        함께한 소중한 시간들에 감사드리며,<br>
+                        다가오는 새해에도 웃음과 행복이<br>
+                        가득하시길 진심으로 기원합니다.
+                    </p>
+                    <p class="font-bold text-red-800 pt-2">
+                        메리 크리스마스 &amp; 해피 뉴 이어!
+                    </p>
+                </div>
+
+                <!-- 하단 서명 및 버튼 영역 -->
+                <div class="mb-1 z-10">
+                    <p class="text-xs text-stone-500 mb-4">2026년 12월, 마음을 담아 보냅니다</p>
+                    
+                    <div class="flex gap-2 justify-center" onclick="event.stopPropagation()">
+                        <button id="copyBtn" class="flex-1 bg-red-800 hover:bg-red-900 active:scale-95 transition text-amber-50 text-xs font-bold py-2.5 px-3 rounded-xl shadow-md">
+                            메시지 복사
+                        </button>
+                        <button id="closeBtn" class="bg-amber-200 hover:bg-amber-300 active:scale-95 transition text-amber-900 text-xs font-bold py-2.5 px-4 rounded-xl shadow-sm">
+                            표지 보기
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- 하단 안내 문구 -->
+    <footer class="mt-6 text-center text-[11px] text-amber-100/50 z-20">
+        카드를 터치하면 앞면과 뒷면을 전환할 수 있습니다.
+    </footer>
+
+    <!-- 커스텀 알림 토스트 (alert 대체) -->
+    <div id="toast" class="fixed bottom-8 left-1/2 -translate-x-1/2 bg-stone-900/90 text-amber-200 border border-amber-300/30 px-5 py-2.5 rounded-full text-xs shadow-2xl opacity-0 pointer-events-none translate-y-4 z-50">
+        메시지가 클립보드에 복사되었습니다!
+    </div>
+
+    <script>
+        /* =========================================
+           1. 눈 내리는 효과 (Canvas Animation)
+           ========================================= */
+        const canvas = document.getElementById('snowCanvas');
+        const ctx = canvas.getContext('2d');
+        let width, height, snowflakes;
+
+        function initSnow() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            snowflakes = [];
+            const count = Math.min(Math.floor(width / 8), 80); // 모바일 성능 최적화
+
+            for (let i = 0; i < count; i++) {
+                snowflakes.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    radius: Math.random() * 2.5 + 1,
+                    speed: Math.random() * 1.2 + 0.4,
+                    wind: Math.random() * 0.6 - 0.3,
+                    opacity: Math.random() * 0.6 + 0.3
+                });
+            }
+        }
+
+        function drawSnow() {
+            ctx.clearRect(0, 0, width, height);
+            snowflakes.forEach(flake => {
+                ctx.beginPath();
+                ctx.arc(flake.x, flake.y, flake.radius, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 255, 255, ${flake.opacity})`;
+                ctx.fill();
+
+                flake.y += flake.speed;
+                flake.x += flake.wind + Math.sin(flake.y * 0.01) * 0.3;
+
+                // 화면을 벗어나면 위로 재배치
+                if (flake.y > height) {
+                    flake.y = -5;
+                    flake.x = Math.random() * width;
+                }
+                if (flake.x > width) flake.x = 0;
+                if (flake.x < 0) flake.x = width;
+            });
+            requestAnimationFrame(drawSnow);
+        }
+
+        window.addEventListener('resize', initSnow);
+
+        /* =========================================
+           2. 카드 열기 / 닫기 & 메시지 복사 인터랙션
+           ========================================= */
+        const cardInner = document.getElementById('cardInner');
+        const closeBtn = document.getElementById('closeBtn');
+        const copyBtn = document.getElementById('copyBtn');
+        const toast = document.getElementById('toast');
+
+        // 카드 터치 시 플립
+        cardInner.addEventListener('click', () => {
+            cardInner.classList.toggle('is-flipped');
+        });
+
+        // 표지 보기 버튼
+        closeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            cardInner.classList.remove('is-flipped');
+        });
+
+        // 토스트 메시지 표시 함수
+        function showToast(message) {
+            toast.textContent = message;
+            toast.classList.remove('opacity-0', 'translate-y-4');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'translate-y-4');
+            }, 2200);
+        }
+
+        // 메시지 복사 기능 (iframe 호환 execCommand 사용)
+        copyBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const messageText = `Merry Christmas! 🎄✨\n즐거운 성탄 되시고 한 해 마무리 잘하세요.\n\n하얀 겨울의 차가운 바람 속에서도 마음만큼은 가장 따뜻하고 포근한 크리스마스가 되기를 바랍니다.\n올 한 해 동안 정말 수고 많으셨어요. 다가오는 새해에도 웃음과 행복이 가득하시길 기원합니다.\n\n메리 크리스마스 & 해피 뉴 이어!`;
+            
+            const textarea = document.createElement('textarea');
+            textarea.value = messageText;
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('따뜻한 성탄 메시지가 복사되었습니다!');
+            } catch (err) {
+                showToast('복사에 실패했습니다.');
+            }
+            document.body.removeChild(textarea);
+        });
+
+        /* =========================================
+           3. Web Audio API 오르골 캐롤 (징글벨)
+           ========================================= */
+        let audioCtx = null;
+        let isPlaying = false;
+        let melodyTimer = null;
+
+        const musicBtn = document.getElementById('musicBtn');
+        const musicIcon = document.getElementById('musicIcon');
+        const musicText = document.getElementById('musicText');
+
+        // 음계 주파수 (Hz)
+        const notes = {
+            'E4': 329.63, 'F4': 349.23, 'G4': 392.00, 'C4': 261.63, 'D4': 293.66,
+            'A4': 440.00, 'B4': 493.88, 'REST': 0
+        };
+
+        // 징글벨 후렴구 악보 [음계, 박자(초)]
+        const jingleBells = [
+            ['E4', 0.3], ['E4', 0.3], ['E4', 0.6],
+            ['E4', 0.3], ['E4', 0.3], ['E4', 0.6],
+            ['E4', 0.3], ['G4', 0.3], ['C4', 0.45], ['D4', 0.15], ['E4', 1.0],
+            ['F4', 0.3], ['F4', 0.3], ['F4', 0.45], ['F4', 0.15],
+            ['F4', 0.3], ['E4', 0.3], ['E4', 0.3], ['E4', 0.15], ['E4', 0.15],
+            ['E4', 0.3], ['D4', 0.3], ['D4', 0.3], ['E4', 0.3], ['D4', 0.6], ['G4', 0.6]
+        ];
+
+        function playTone(freq, duration) {
+            if (!audioCtx || freq === 0) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            
+            osc.type = 'sine'; // 부드러운 오르골 음색
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            
+            gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.15, audioCtx.currentTime + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration + 0.05);
+        }
+
+        function startMelody() {
+            let noteIndex = 0;
+            function playNext() {
+                if (!isPlaying) return;
+                const [note, duration] = jingleBells[noteIndex];
+                playTone(notes[note], duration);
+                noteIndex = (noteIndex + 1) % jingleBells.length;
+                melodyTimer = setTimeout(playNext, duration * 1000);
+            }
+            playNext();
+        }
+
+        musicBtn.addEventListener('click', () => {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            isPlaying = !isPlaying;
+            if (isPlaying) {
+                musicIcon.textContent = '🎵';
+                musicText.textContent = '캐롤 끄기';
+                startMelody();
+            } else {
+                musicIcon.textContent = '🔇';
+                musicText.textContent = '캐롤 켜기';
+                clearTimeout(melodyTimer);
+            }
+        });
+
+        // 페이지 로드 시 눈 내리기 시작
+        window.onload = function () {
+            initSnow();
+            drawSnow();
+        };
+    </script>
+</body>
+</html>
